@@ -3,7 +3,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
-import 'package:open_file_plus/open_file_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -92,28 +92,26 @@ class UpdaterService {
       if (dir == null) throw Exception('No se pudo acceder al almacenamiento.');
       final String savePath = '${dir.path}/$fileName';
 
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const AlertDialog(
-          title: Text('Descargando actualización...'),
-          content: Center(child: CircularProgressIndicator()),
-        ),
-      );
-
       await _dio.download(url, savePath);
 
       Navigator.pop(context); // Cierra el diálogo de progreso
-      final result = await OpenFile.open(savePath);
 
-      if (result.type != ResultType.done) {
-        throw Exception('No se pudo abrir el archivo de instalación: ${result.message}');
+      // --- EL CAMBIO ESTÁ AQUÍ ---
+      // Usamos url_launcher para pedir al sistema que abra el archivo APK.
+      final uri = Uri.file(savePath);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      } else {
+        throw Exception('No se pudo abrir el archivo de instalación: $savePath');
       }
+
     } catch (e) {
-      if (Navigator.of(context).canPop()) Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error durante la descarga: ${e.toString()}')),
-      );
+      if (context.mounted) {
+        Navigator.pop(context); // Asegurarse de cerrar el diálogo si hay un error
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error durante la descarga: $e')),
+        );
+      }
     }
   }
 
