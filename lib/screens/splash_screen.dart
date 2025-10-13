@@ -5,9 +5,9 @@ import 'auth/login_screen.dart';
 import 'dashboards/student_dashboard.dart';
 import 'dashboards/teacher_dashboard.dart';
 import 'dashboards/parent_dashboard.dart';
+import 'dashboards/admin/admin_dashboard.dart';
 
 class SplashScreen extends StatefulWidget {
-  // Ahora recibe los datos de configuración.
   final SettingsData settings;
   final Function(SettingsData) onSettingsChanged;
 
@@ -34,7 +34,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
     final session = supabase.auth.currentSession;
     if (session == null) {
-      // Si no hay sesión, vamos al Login, PASÁNDOLE la configuración.
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => LoginScreen(
@@ -44,13 +43,16 @@ class _SplashScreenState extends State<SplashScreen> {
         ),
       );
     } else {
-      // Si hay sesión, vamos al dashboard correcto, PASÁNDOLE la configuración.
       try {
         final userId = session.user.id;
         final response = await supabase.from('profiles').select('role').eq('id', userId).single();
         final userRole = response['role'];
         
+        // El 'switch' ahora reconocerá 'AdminDashboard' sin problemas
         switch (userRole) {
+          case 'admin':
+            Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => AdminDashboard(settings: widget.settings, onSettingsChanged: widget.onSettingsChanged)));
+            break;
           case 'teacher':
             Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => TeacherDashboard(settings: widget.settings, onSettingsChanged: widget.onSettingsChanged)));
             break;
@@ -78,3 +80,4 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 }
+

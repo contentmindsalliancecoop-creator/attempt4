@@ -90,6 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   DropdownMenuItem(value: 'student', child: Text('Estudiante')),
                   DropdownMenuItem(value: 'teacher', child: Text('Profesor')),
                   DropdownMenuItem(value: 'parent', child: Text('Padre de Familia')),
+                  DropdownMenuItem(value: 'admin', child: Text('Administrador')),
                 ],
                 onChanged: (value) {
                   if (value != null) {
